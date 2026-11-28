@@ -12,6 +12,7 @@
   </style>
   <style>
     .format-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}.format-toolbar button,.format-toolbar select{min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--white);color:var(--ink)}.format-toolbar button:hover{background:var(--mint)}.format-toolbar input[type=color]{width:40px;height:38px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--white)}.rich-editor{width:100%;min-height:280px;max-height:65vh;overflow:auto;padding:13px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);outline:none;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.2}.rich-editor:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(35,123,102,.12)}.rich-editor:empty:before{content:attr(data-placeholder);color:var(--muted)}.entry-top .entry-more{border:0;background:transparent;color:var(--ink);font-size:1.1rem}.entry-menu{position:absolute;z-index:5;right:10px;top:38px;min-width:175px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--white);box-shadow:var(--shadow)}.entry-menu button{display:block;width:100%;padding:8px;border:0;border-radius:8px;background:transparent;text-align:left}.entry-menu button:hover{background:var(--mint)}.entry{position:relative}.entry:focus-visible{outline:3px solid var(--green);outline-offset:2px}@media print{.format-toolbar,.entry-menu{display:none!important}.rich-editor{max-height:none;min-height:0;overflow:visible;border:0!important;padding:0!important;white-space:pre-wrap}}
+    body{background:radial-gradient(circle at 12% 0%,#e6f0eb 0,var(--paper) 45%)}.auth-card,.panel,.privacy-note{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}.panel{border-color:rgba(255,255,255,.92);box-shadow:0 12px 36px rgba(21,59,45,.07)}.toolbar .button,.format-toolbar button,.format-toolbar select{box-shadow:0 3px 10px rgba(21,59,45,.05)}.entry.selected{background:linear-gradient(135deg,#edf7f0,#f8fbf7)}#signedIn{padding-top:2px}.rich-editor{background:rgba(255,255,255,.85)}@media(max-width:760px){.top{padding:12px 0}.hero{padding:18px 0}.hero h1{font-size:clamp(2.1rem,10vw,3.4rem)}.privacy-note{font-size:.82rem}.layout{gap:12px}.entries{max-height:35vh}.editor{padding:14px}.format-toolbar{gap:5px}.format-toolbar button,.format-toolbar select{min-height:40px;padding:6px 8px;font-size:.82rem}.rich-editor{min-height:240px;max-height:55vh}}
   </style>
 </head>
 <body>
@@ -19,7 +20,7 @@
   <main class="shell">
     <section class="hero"><span class="eyebrow">Your archive, across devices</span><h1>Saved text, wherever you are.</h1><p>Sign in with the same Google account you use in Keystore to view and edit clipboard entries that have synced to your account.</p></section>
     <aside class="privacy-note"><strong>Cloud storage:</strong> Sync is opt-in in the Android app. Cloud entries are protected by your account’s row-level access rules and Supabase encryption at rest, but are not end-to-end encrypted. Avoid storing passwords, payment details, recovery codes, or other secrets.</aside>
-    <section id="signedOut" class="auth-card"><h2>Your archive follows your account</h2><p>Sign in with the same Google account used in Keystore to open clipboard entries you chose to sync.</p><button id="signIn" class="button">Sign in with Google</button><p class="muted">Google sign-in becomes active after Keystore Cloud’s Google OAuth client is configured.</p><div id="authNotice" class="notice" role="status"></div></section>
+    <section id="signedOut" class="auth-card"><h2>Your archive follows your account</h2><p>Sign in with the same Google account used in Keystore to open clipboard entries you chose to sync.</p><button id="signIn" class="button">Sign in with Google</button><p class="muted">Sign in securely through Google and return to this Keystore archive.</p><div id="authNotice" class="notice" role="status"></div></section>
     <section id="signedIn" class="hidden">
       <div class="toolbar"><input id="search" class="search" type="search" placeholder="Search your saved text" aria-label="Search clipboard entries"><button id="newEntry" class="button">New text</button><button id="showTrash" class="button secondary">Recently deleted</button><button id="refresh" class="button secondary">Refresh</button></div>
       <div class="layout">
@@ -36,7 +37,9 @@
 
     const SUPABASE_URL = 'https://ggrohhhnmcakcrmojrjs.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_T_DMkyJZKyq2WrN4SNstCw_E77iOdpf';
-    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    const ARCHIVE_URL = 'https://mr-willlss.github.io/key-store-privacy-policy/web/';
+    const isLocalPreview = ['localhost', '127.0.0.1'].includes(location.hostname);
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { flowType:'pkce', persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
     const $ = (id) => document.getElementById(id);
     let user = null, rows = [], selected = null, trashMode = false, searchTimer;
 
@@ -95,8 +98,12 @@
     function setSignedIn(value) { $('signedOut').classList.toggle('hidden', value); $('signedIn').classList.toggle('hidden', !value); $('signOut').classList.toggle('hidden', !value); $('identity').textContent = value ? user?.email ?? '' : ''; }
 
     async function signIn() {
+      if (isLocalPreview) {
+        location.replace(ARCHIVE_URL);
+        return;
+      }
       say('Opening Google sign-in…', 'authNotice');
-      const { error } = await supabase.auth.signInWithOAuth({ provider:'google', options:{ redirectTo:location.href, queryParams:{ access_type:'offline', prompt:'consent' } } });
+      const { error } = await supabase.auth.signInWithOAuth({ provider:'google', options:{ redirectTo:ARCHIVE_URL, queryParams:{ prompt:'select_account' } } });
       if (error) say(error.message, 'authNotice');
     }
 
@@ -286,6 +293,7 @@
     supabase.auth.onAuthStateChange((_event, session) => {
       user = session?.user ?? null;
       setSignedIn(Boolean(user));
+      if (session && (location.search.includes('code=') || location.hash.includes('access_token='))) history.replaceState({}, document.title, location.pathname);
       if (user) loadEntries(); else { rows = []; $('entries').innerHTML = ''; clearEditor(); }
     });
     const { data:{ session } } = await supabase.auth.getSession();
@@ -296,4 +304,3 @@
   </script>
 </body>
 </html>
-
