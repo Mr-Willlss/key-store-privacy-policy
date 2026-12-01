@@ -16,6 +16,8 @@
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
     .auth-card,.panel,.privacy-note,.editor{backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%)}
     @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.auth-card,.panel,.privacy-note,.editor{background-color:#fffefa}}
+    @media(prefers-reduced-motion:no-preference){button,.entry{transition:transform .16s ease,opacity .18s ease}button:active,.entry:active{transform:scale(.98)}.entry.is-new{animation:entry-arrive .28s cubic-bezier(.2,.7,.2,1) both}@keyframes entry-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}}
+    @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
   </style>
   <style>
     .format-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0}.format-toolbar button,.format-toolbar select{min-height:38px;padding:6px 9px;border:1px solid var(--line);border-radius:10px;background:var(--white);color:var(--ink)}.format-toolbar button:hover{background:var(--mint)}.format-toolbar input[type=color]{width:40px;height:38px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--white)}.rich-editor{width:100%;min-height:280px;max-height:65vh;overflow:auto;padding:13px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);outline:none;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.2}.rich-editor:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(35,123,102,.12)}.rich-editor:empty:before{content:attr(data-placeholder);color:var(--muted)}.entry-top .entry-more{border:0;background:transparent;color:var(--ink);font-size:1.1rem}.entry-menu{position:absolute;z-index:5;right:10px;top:38px;min-width:175px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--white);box-shadow:var(--shadow)}.entry-menu button{display:block;width:100%;padding:8px;border:0;border-radius:8px;background:transparent;text-align:left}.entry-menu button:hover{background:var(--mint)}.entry{position:relative}.entry:focus-visible{outline:3px solid var(--green);outline-offset:2px}@media print{.format-toolbar,.entry-menu{display:none!important}.rich-editor{max-height:none;min-height:0;overflow:visible;border:0!important;padding:0!important;white-space:pre-wrap}}
@@ -210,6 +212,9 @@
           await navigator.clipboard.write([new ClipboardItem({ 'text/plain':new Blob([text],{type:'text/plain'}), 'text/html':new Blob([html],{type:'text/html'}) })]);
         } else await navigator.clipboard.writeText(text);
         say('Copied to this device’s clipboard.');
+        const button = $('copy'), label = button.textContent;
+        button.textContent = 'Copied';
+        setTimeout(() => { if (button.isConnected) button.textContent = label; }, 1000);
       }
       catch { say('Clipboard access is unavailable. Select and copy the text manually.'); }
     }
@@ -255,9 +260,12 @@
       if (!user) return;
       realtimeFallback = setInterval(() => checkRemoteChanges().catch(() => {}), 30000);
       realtimeChannel = supabase.channel(`keystore-clipboard-${user.id}`)
-        .on('postgres_changes', { event:'*', schema:'public', table:'clipboard_entries', filter:`user_id=eq.${user.id}` }, () => {
+        .on('postgres_changes', { event:'*', schema:'public', table:'clipboard_entries', filter:`user_id=eq.${user.id}` }, payload => {
           clearTimeout(realtimeRefreshTimer);
-          realtimeRefreshTimer = setTimeout(() => loadEntries({ quiet:true }).catch(() => {}), 250);
+          realtimeRefreshTimer = setTimeout(async () => {
+            await loadEntries({ quiet:true }).catch(() => {});
+            if (payload.eventType === 'INSERT' && payload.new?.id) document.querySelector(`[data-id="${CSS.escape(payload.new.id)}"]`)?.classList.add('is-new');
+          }, 250);
         })
         .subscribe(status => {
           if (status === 'SUBSCRIBED') { clearInterval(realtimeFallback); realtimeFallback = null; }
