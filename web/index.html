@@ -49,7 +49,7 @@
     const isLocalPreview = ['localhost', '127.0.0.1'].includes(location.hostname);
     const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { flowType:'pkce', persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
     const $ = (id) => document.getElementById(id);
-    let user = null, rows = [], selected = null, trashMode = false, searchTimer, remoteSignature = "", remoteCheckInFlight = false;
+    let user = null, rows = [], selected = null, trashMode = false, searchTimer, remoteSignature = "", remoteCheckInFlight = false, realtimeChannel = null, realtimeFallback = null, realtimeRefreshTimer = null;
 
     function say(message, target = 'notice') { $(target).textContent = message; }
     function safe(value) { return String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[char]); }
@@ -247,6 +247,25 @@
         if (!error && rowsSignature(data) !== remoteSignature) await loadEntries({ quiet:true });
       } finally { remoteCheckInFlight = false; }
     }
+    async function configureRealtime() {
+      if (realtimeChannel) { await supabase.removeChannel(realtimeChannel); realtimeChannel = null; }
+      clearInterval(realtimeFallback);
+      clearTimeout(realtimeRefreshTimer);
+      realtimeFallback = null;
+      if (!user) return;
+      realtimeFallback = setInterval(() => checkRemoteChanges().catch(() => {}), 30000);
+      realtimeChannel = supabase.channel(`keystore-clipboard-${user.id}`)
+        .on('postgres_changes', { event:'*', schema:'public', table:'clipboard_entries', filter:`user_id=eq.${user.id}` }, () => {
+          clearTimeout(realtimeRefreshTimer);
+          realtimeRefreshTimer = setTimeout(() => loadEntries({ quiet:true }).catch(() => {}), 250);
+        })
+        .subscribe(status => {
+          if (status === 'SUBSCRIBED') { clearInterval(realtimeFallback); realtimeFallback = null; }
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            if (!realtimeFallback) realtimeFallback = setInterval(() => checkRemoteChanges().catch(() => {}), 30000);
+          }
+        });
+    }
     function selectedBlocks(){
       const root=$('content'),selection=getSelection(),blockSelector='p,div,li,h1,h2,h3,h4,blockquote';let range=selection?.rangeCount?selection.getRangeAt(0):null;
       if(range?.collapsed){const node=selection.anchorNode?.nodeType===Node.ELEMENT_NODE?selection.anchorNode:selection.anchorNode?.parentElement;const block=node?.closest(blockSelector);return block&&root.contains(block)?[block]:[root];}
@@ -321,14 +340,15 @@
     supabase.auth.onAuthStateChange((_event, session) => {
       user = session?.user ?? null;
       setSignedIn(Boolean(user));
+      void configureRealtime();
       if (session && (location.search.includes('code=') || location.hash.includes('access_token='))) history.replaceState({}, document.title, location.pathname);
       if (user) loadEntries(); else { rows = []; remoteSignature = ''; $('entries').innerHTML = ''; clearEditor(); }
     });
     for (const name of ['Inter','Roboto','Open Sans','Poppins','Nunito','Lora','Merriweather','Atkinson Hyperlegible','JetBrains Mono','Caveat','Playfair Display','Roboto Mono']) { const option = new Option(name, name); option.style.fontFamily = fontCss(name); $('fontFamily').add(option); }
-    setInterval(checkRemoteChanges, 30000);
     window.addEventListener('focus', checkRemoteChanges, { passive:true });
     window.addEventListener('online', checkRemoteChanges, { passive:true });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkRemoteChanges(); });
+    window.addEventListener('pagehide', () => { if (realtimeChannel) void supabase.removeChannel(realtimeChannel); clearInterval(realtimeFallback); });
     const { data:{ session } } = await supabase.auth.getSession();
     user = session?.user ?? null;
     setSignedIn(Boolean(user));
