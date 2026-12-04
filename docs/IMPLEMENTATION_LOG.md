@@ -315,3 +315,9 @@ Use the Keystore app logo on the web home card, prevent per-clip overflow menus 
 - Open the three-dot menu for the last visible clip on web and Android, and verify every action is visible and responds correctly.
 - If an issue appears, capture it in this log and adjust the relevant web menu or Compose dropdown before the next release build.
 - Published web update on GitHub Pages via commit `985c50b` (`Polish web editor controls and clip menus`). The hosted `/web/` page returned HTTP 200 and served the logo replacement plus the Alignment, Line spacing, and Export controls.
+
+### Follow-up — web menu and Vault action
+- Fixed the web overflow menu stacking by making the shared menu fixed-position with a high z-index; it is no longer clipped by the archive panel.
+- Added Move to Vault. The browser validates the existing Vault passphrase verifier, encrypts the payload with the app's PBKDF2/AES-GCM v1 format, inserts an encrypted Vault record, then soft-deletes the source. If source removal fails, it reports that the original remains.
+- Existing alignment, line spacing, and export disclosures remain in place.
+- JavaScript syntax check and git diff whitespace check passed. Full signed-in click-through remains to be confirmed.
