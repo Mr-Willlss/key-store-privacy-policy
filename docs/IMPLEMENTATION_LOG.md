@@ -264,8 +264,53 @@ Remove the floating dock’s square shadow and excessive bottom scroll space, an
 - Visually check the updated Android dock after unlocking the phone.
 - Visually review the web archive in a browser before treating its presentation as fully verified.
 
-## Follow-up — 2026-12-04 (web archive navigation)
+## Progress — 2026-12-04 (mobile editor color and spacing)
 
-- Kept the web archive font menu aligned with Android’s full 12-family font library while adding distinct archive pages and mobile-like navigation.
-- The web archive preview was rendered at a narrow viewport; its signed-out state is readable and uses the Keystore brand colors and rounded card style.
-- Node syntax check passed for the inline web module. Authenticated page interactions still need account-based browser verification.
+### Goal
+Show selected colors as colors instead of hexadecimal text, and lay out line-spacing choices horizontally on mobile.
+
+### Implemented
+- Replaced hexadecimal palette labels with named color swatches and changed the editor's Color control to show its selected color as a circular swatch.
+- Replaced the vertical line-spacing dropdown with horizontal, swipe-scrollable choices. Alignment controls also scroll horizontally on narrow screens.
+- Bumped the beta app to version 0.5.8 / versionCode 40.
+
+### Verification
+- Gradle `:app:assembleBeta` succeeded.
+- Installed over the existing tester app with ADB; device reports versionCode 40 and versionName 0.5.8-tester.
+- Captured the editor and color menu on the connected phone. The four spacing choices display side by side, and the palette shows colored circles with names rather than color codes.
+## Follow-up plan — 2026-12-04 (brand, menus, web editor)
+
+### Goal
+Use the Keystore app logo on the web home card, prevent per-clip overflow menus from clipping or misfiring near the bottom of lists, and simplify the web editor controls while matching Android.
+
+### Plan
+- Replace the decorative web “K” tile with the existing app logo asset.
+- Make Android clip menus open toward the available screen space and keep their final action reachable above system navigation; make web clip menus viewport-positioned so their last action is not clipped by archive panels or the bottom dock.
+- Put web text alignment and line spacing behind clearly bordered controls, with alignment and spacing options grouped in their own popovers.
+- Group TXT and PDF export actions under a bordered Export control; preserve the existing file/print actions.
+- Build Android and inspect both UIs; publish the web changes after browser verification.
+
+### Progress
+- Located the “K” as a hero-card placeholder while the header already uses the Keystore image logo.
+- Android menu is a Compose `DropdownMenu` anchored inside each row. The web menu is absolutely positioned inside overflow-clipped scroll cards, explaining why its bottom action can disappear.
+
+### Remaining
+- Implement the logo, robust menu positioning/dismissal, and compact web editor menus.
+- Verify web interactions at the bottom of a long list and at mobile width; build/install Android and verify the overflow menu near the bottom of a list.
+- Record results and any remaining limitations in the implementation log.
+### Progress — implementation complete; verification in progress
+- Replaced the web hero’s placeholder “K” with the same embedded Keystore logo image used in the header.
+- Replaced per-card web menus with one fixed, viewport-positioned action menu outside the clipped list container. It opens above or below the three-dot trigger based on available space, stays above the bottom dock, and closes on outside click, Escape, list scroll, page scroll, resize, or data refresh.
+- Bounded and slightly offset the Android row action dropdown so the final menu action stays within the available popup area.
+- Grouped web alignment and line-spacing controls under bordered disclosures placed next to each other; grouped TXT/PDF actions under a bordered Export disclosure and gave the export actions their own borders.
+- Bumped Android beta to 0.5.9 / versionCode 41.
+### Verification — 2026-12-04
+- Web inline JavaScript passed `node --check`; `git diff --check` passed in the publishing checkout.
+- Android `:app:assembleBeta` completed successfully for version 0.5.9 / versionCode 41. The APK was installed over the tester app; ADB reported the new version.
+- The web preview loaded in a browser and showed the Keystore image branding in the header. The preview was signed out, so the authenticated editor and overflow actions were not exercised end to end.
+- ADB was connected, but the screen during the attempted menu check was a third-party browser page rather than Keystore. Android overflow-menu behavior therefore still needs direct in-app verification.
+
+### Remaining
+- Open a saved clip on the web and confirm the Alignment, Line spacing, and Export disclosures, including PDF/print and TXT download.
+- Open the three-dot menu for the last visible clip on web and Android, and verify every action is visible and responds correctly.
+- If an issue appears, capture it in this log and adjust the relevant web menu or Compose dropdown before the next release build.
