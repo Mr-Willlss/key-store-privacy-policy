@@ -314,3 +314,4 @@ Use the Keystore app logo on the web home card, prevent per-clip overflow menus 
 - Open a saved clip on the web and confirm the Alignment, Line spacing, and Export disclosures, including PDF/print and TXT download.
 - Open the three-dot menu for the last visible clip on web and Android, and verify every action is visible and responds correctly.
 - If an issue appears, capture it in this log and adjust the relevant web menu or Compose dropdown before the next release build.
+- Published web update on GitHub Pages via commit `985c50b` (`Polish web editor controls and clip menus`). The hosted `/web/` page returned HTTP 200 and served the logo replacement plus the Alignment, Line spacing, and Export controls.
