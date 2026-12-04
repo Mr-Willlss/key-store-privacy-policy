@@ -48,3 +48,224 @@ Updated: 2026-11-26 (Africa/Lagos)
 - No Android build, Google OAuth login, or physical-device validation has completed.
 - The first SDK archive transfer failed its published SHA-256 check and showed a decompression error. It is not being used; a clean download is underway.
 
+## Progress — 2026-11-27
+
+- Corrected this checkout's local Android SDK path to `E:/ksdk`.
+- Built the debug APK successfully with Gradle outputs redirected to the Windows user temp directory because Kapt writes under the E: project build directory fail with a Windows cyclic-redundancy error.
+- Copied the installable debug APK to `release-artifacts/testers/Keystore-v0.3.8-cloud-sync-debug.apk` and installed it on the connected Android device. Android package manager confirms `com.keystore.clipboard` is installed.
+- Ran `signingReport`; the debug SHA-1 is available for the Google Android OAuth client.
+- Google sign-in is not yet ready: `GOOGLE_WEB_CLIENT_ID` is absent from local.properties, and the Web provider secret needs to be rotated and configured in Supabase. The APK therefore builds but cannot complete Google login yet.
+
+## Remaining
+
+1. Rotate the Web OAuth client secret exposed in the earlier screenshot; set the replacement secret in Supabase Google provider settings, with Web and Android client IDs listed (Web first).
+2. Add the current Web client ID to local.properties as `GOOGLE_WEB_CLIENT_ID`, then rebuild the APK.
+3. Verify Google login, cloud sync, account isolation, offline retry, edit conflicts, delete propagation, and sensitive-entry exclusion on device and web.
+4. Finish Google/Supabase redirect and test-user settings; then validate the web archive login.
+5. Validate PDF/DOCX exports and keyboard comfort across device sizes; finish release privacy/data-safety details.
+
+## Verification — 2026-11-27
+
+- `:app:assembleDebug` completed successfully using the temp-output Gradle init script.
+- The debug APK is installed on a connected Android device; only installation is verified, not interactive sign-in or sync.
+- Supabase table/policies and public website status were verified in the earlier setup pass.
+
+## Progress — 2026-11-27 (Android sign-in configuration fix)
+
+- The on-device sign-in message was caused by an empty `GOOGLE_WEB_CLIENT_ID` in local.properties. Added the Web client ID supplied in the earlier Google Cloud screenshot; the value remains only in the ignored local configuration file.
+- Redirected both Gradle output and Kotlin persistent state to the Windows user temp directory to avoid E: cyclic-redundancy errors.
+- Rebuilt and reinstalled `release-artifacts/testers/Keystore-v0.3.8-cloud-sync-debug.apk` (version 0.3.8, debug package `com.keystore.clipboard`). Device package manager confirms the updated version and the app launches.
+- Added the APK SHA-256 to `release-artifacts/SHA256SUMS.txt`.
+- Google sign-in has not yet been completed end-to-end. Supabase Google provider enablement/client IDs, the rotated provider secret, and user login remain to be confirmed.
+
+## Remaining
+
+1. Rotate the Web OAuth client secret exposed in the earlier screenshot and save the replacement only in Supabase. Confirm the Google provider has the Web client ID first and Android client ID second.
+2. Try Google sign-in in the updated APK. If it fails after the configuration message is gone, capture the exact new error; do not share any secret.
+3. Verify cloud sync, account isolation, offline retry, edits/conflicts, delete propagation, and sensitive-entry exclusion on Android and web.
+4. Validate PDF/DOCX output and keyboard comfort, then finish release privacy/data-safety details.
+
+## Progress � 2026-11-27 (web editor and export feedback)
+
+- Updated the signed-in web archive to show a �Choose a saved clip� prompt by default. The editor opens only when the user chooses a saved entry or taps **New text**; sign-out, trash-mode changes, and deleting/restoring an item close and clear it.
+- Web TXT export is guarded against empty content. Print/PDF hides interface labels, editor heading, actions, placeholder text, and empty fields, leaving the user-entered title (when present) and body text.
+- Android PDF and DOCX exporters no longer insert a generic �Keystore document� heading when the user has not entered a title. A provided title remains included; TXT remains body-only.
+- `:app:assembleDebug` succeeded. Installed the refreshed debug APK on the connected device and launched the app. The APK is at `release-artifacts/testers/Keystore-v0.3.8-cloud-sync-debug.apk`; SHA-256 is recorded in `release-artifacts/SHA256SUMS.txt`.
+- Google sign-in still needs an Android OAuth client in the same Google Cloud project as the Web client: package `com.keystore.clipboard` and debug signing SHA-1 `29:FC:D6:02:DB:0E:B5:22:37:8F:E5:05:50:6F:88:05:8F:7B:84:E9`. Error `[28444]` is consistent with that Android OAuth client being absent or registered against a different package/fingerprint. Interactive sign-in was not verified on-device in this build session.
+
+## Remaining
+
+1. Create/verify the Android OAuth client with the package and SHA-1 above in the same Google Cloud project as the Web client, and ensure its OAuth consent screen permits the signing-in account.
+2. Re-test Android Google sign-in and verify cloud sync between the phone and web archive.
+3. Validate web print/PDF and Android PDF/DOCX/TXT files in readers; confirm only user-provided title and body appear.
+4. Continue sync/conflict/offline and keyboard comfort verification before release.
+
+## Progress � 2026-11-27 (clip actions and shared editor expansion)
+
+### Goal
+Make home-screen clip actions usable, open a clip directly into its editor, and add document-scoped rich formatting, presets, and document import on Android and web.
+
+### Plan
+- Wire home-row star and overflow actions to favorite, copy, editor, and trash operations; route a row tap straight to that clip�s editor.
+- Extend the existing rich-text range format (already synced in `rich_text_spans`) for text color and paragraph alignment/spacing so formatting is tied to one clip and round-trips between Android and web.
+- Add practical system font choices, size/color/alignment/spacing controls, plus explicit per-document preset application and supported TXT/DOCX import.
+- Add equivalent web controls and import/export behavior; preserve plain text and current data fields for backwards compatibility.
+
+### Progress
+- Confirmed the home clip row�s star and overflow icons were not buttons. Archive list cards already opened their editor and favorite had a working handler.
+- Android editor already supported selected-range bold/italic/underline, font family/size, and TXT/PDF/DOCX export. It did not yet persist alignment/color/spacing or offer presets/import.
+- Implemented home recent-row tap to open the corresponding clip editor; star toggles favorite; overflow menu exposes open, copy-with-formatting, favorite, and trash actions.
+
+### Remaining
+- Implement and persist cross-platform text color and paragraph alignment/spacing.
+- Add per-platform saved formatting presets and explicit apply-to-current-document behavior.
+- Add TXT/DOCX import in Android and web, then verify supported files and formatting round-trip.
+- Build/install and update the public web archive and project log.
+
+## Progress — 2026-11-28 (clip actions and editor)
+
+### Goal
+Make clip actions work from the Android home screen and web archive, open clips directly in a rich text editor, and support document-scoped formatting and import/export.
+
+### Plan
+- Connect Android home row tap, favorite, and overflow actions to the archive/editor functions.
+- Extend the existing synced rich text range format for inline style and paragraph alignment/spacing.
+- Add editor controls and saved presets that apply only to a document when explicitly selected.
+- Support TXT and DOCX import where text can be edited, and keep web controls aligned with Android.
+
+### Progress
+- Android recent clip tap opens its editor; star toggles favorite; overflow menu provides open, formatted copy, favorite, and trash.
+- Android editor has font family/size/color, bold/italic/underline, left/center/right/justify, line spacing, local named presets, and TXT/DOCX import. DOCX import extracts editable text and does not preserve imported document formatting.
+- Web archive now includes a rich editor with matching font/size/color/emphasis/alignment/spacing controls, per-browser named presets, TXT/DOCX import, selection-only text formatting, favorite and overflow clip actions, formatted copy, TXT export, and print/PDF.
+- Per-document formatting is serialized in `rich_text_spans` and syncs with each clip. Preset definitions remain local to the device/browser and are not synced.
+- Android DOCX export now includes inline text color and paragraph alignment/spacing. Web print styling now removes editor borders and padding.
+- Node syntax check passed for the web module.
+- Published the updated web archive and public project progress page to `https://mr-willlss.github.io/key-store-privacy-policy/`.
+
+### Remaining
+- Rebuild and install the updated Android APK. Gradle currently fails before compilation with `java.io.IOException: Unable to establish loopback connection`, even with offline and single-worker flags; no updated APK was produced in this pass.
+- Verify Android OAuth sign-in and cross-device sync after the Android OAuth client is configured in Google Cloud and the Google provider credentials are set in Supabase.
+- Verify editor round-trip, actions, import, and exports on a physical Android device and the published web archive. PDF and legacy DOC are not editable imports; DOCX imports plain text only.
+- User-requested application of presets is per document; preset libraries do not yet synchronize across platforms.
+
+- Follow-up diagnosis: direct Java and PowerShell loopback sockets work, but Gradle fails in Java 17's Windows WEPollSelector/PipeImpl loopback connector with java.net.SocketException: Invalid argument: connect; changing selector provider did not resolve it. ADB reports no connected Android devices, so installation was unavailable. The published web archive returned HTTP 200 after deployment.
+
+
+## Progress — 2026-11-28 (hosted OAuth callback and mobile home)
+
+- Added Android home sorting (recent, oldest, title), clipboard quick capture, and Saved/Starred/Settings navigation tied to the existing screens.
+- Web Google sign-in now uses PKCE and a fixed hosted GitHub Pages callback; localhost preview redirects to the hosted site before sign-in.
+- Supabase public Auth settings report Google enabled, but the redirect allow-list is empty. Add https://mr-willlss.github.io/key-store-privacy-policy/web/ under Authentication → URL Configuration → Redirect URLs.
+- The Android build is still blocked before compilation by Java 17 Windows WEPollSelector/PipeImpl loopback connection failure. No Android device is connected for installation verification.
+
+
+- GitHub Pages deployment verified with cache-busting URL; hosted page contains PKCE and the GitHub Pages callback. Published log records commit aa22b00.
+- ADB detected the connected SM-S721B and installed/launched the latest existing local APK, v0.3.8 (built 2026-11-27). It predates the current Android source edits because Gradle still fails before compilation with the Java 17 Windows loopback selector error.
+
+
+## Progress — 2026-11-28 (latest Android source installed and callback diagnosis)
+
+- Fixed Kotlin compilation errors in MainActivity (withContext import, color sentinel check, and unspecified paragraph alignment).
+- Built the current Android source through a temporary private GitHub Actions build repo because local Windows Gradle still fails during daemon startup. Downloaded the APK, re-signed it with the same local debug certificate as the existing install, and installed it in-place on the connected SM-S721B. Package version remains 0.3.8 (versionCode 20); the app activity launched. APK SHA-256: F17CEE215207B89FA760E5E03A39B33551A0A2E7DF52F7DFFE4BE3784C8ACEA2.
+- Saved a copy at C:\Users\Samuel Williams\Downloads\Keystore-0.3.8-latest-source-debug.apk.
+- The web archive is published and the deployed source specifies a hosted PKCE callback. The screenshot landing at localhost:3000 matches Supabase Site URL fallback; Auth settings report no redirect allow-list. Set Site URL and allow-list entry to https://mr-willlss.github.io/key-store-privacy-policy/web/.
+- Remaining: complete Supabase dashboard URL change and retest sign-in; visually check the installed home/editor after the user unlocks the phone.
+
+
+## Progress — 2026-11-28 (0.3.9 installed)
+
+- Built the current Android source as version 0.3.9 (versionCode 21), re-signed with the existing debug certificate, and installed over the prior app on SM-S721B. Existing app data was preserved; MainActivity is running.
+- APK: C:\Users\Samuel Williams\Downloads\Keystore-0.3.9-debug.apk. SHA-256: 836D86B7C80F8634978AEBEC51E79C3C643716824AC15776FF70E9DF05BF3970.
+- After the user updated Supabase URL configuration, a fresh Google authorization request carried the hosted archive URL as its redirect target. Start a fresh sign-in at the hosted archive.
+- Visual home-screen inspection remains after the user unlocks the phone; prior ADB screenshot showed the lock screen.
+
+
+## Progress — 2026-11-28 (liquid glass Android navigation revision)
+
+- Reworked the Android home to follow the supplied `keystore_liquid_glass_ui_redesign.html`: emerald gradient header, app icon and vault subtitle, New Clip and search controls, and rounded light content sheet. Removed the rotating promo carousel, Ready status pill, top Saved/Starred cards, and top settings gear.
+- Redesigned the bottom dock as a pale translucent glass surface with a dark selected pill. Saved, Starred, and Settings route to their actual screens. Added the same dock to Saved and Starred archives so navigation remains usable there. Clip rows continue to open the existing text editor on tap.
+- Bumped Android to version 0.4.0 / versionCode 22. The Windows Gradle invocation still fails before compilation with `Unable to establish loopback connection`, so the source was pushed to the configured private GitHub Actions build runner. The latest workflow run is pending; ADB currently sees the connected SM-S721B.
+- Reference boundary: the Google Sites `/edit` link requires Google sign-in and could not be inspected in this session, so the implementation is based on the earlier supplied HTML preview. Validate the installed screen against that preview after install.
+- Latest build succeeded in GitHub Actions run 46171673232 from source commit `ea81202270fd78dae620b8e8f71038dba8be4e0c`. Re-signed with the existing Android debug certificate and installed via ADB over the prior install. Package confirmed at version 0.4.0 / versionCode 22, preserving app data.
+- APK saved at `C:\Users\Samuel Williams\Downloads\Keystore-0.4.0-debug.apk`. ADB launch command succeeded. The captured device display remained on the lock screen, so visual inspection of the redesigned screen is still pending device unlock.
+
+## Progress — 2026-11-30 (app icon, glass navigation, OAuth diagnosis)
+
+- Updated the main Keystore landing page and hosted web archive to use the same Keystore app icon as Android. Published Pages source commit `cbeae8b`; the hosted web archive returned HTTP 200 and contains the shared icon.
+- Added Home to the Android bottom navigation. The four-tab dock now uses a translucent layered shell, a moving glossy selected pill, bright edge highlight, and shadow. Replaced the settings cards with translucent gradient glass cards and styled toggle rows to match. Saved, Starred, Settings, and Home route to their existing screens.
+- Improved the Android sign-in error so Google developer-console error 28444 names the test app package and signing fingerprint. The app correctly uses the Web OAuth client as the Google ID-token audience. The supplied JSON identifies Google project `keystore-516011` and includes a client ID, but does not include package/certificate registration fields, so the file alone cannot prove the Android client is registered for this test build.
+- Built version 0.4.1 / versionCode 23 from private build repo commit `6297c68`, signed with the existing debug certificate, and installed on SM-S721B with ADB. App data was preserved. APK: `C:\Users\Samuel Williams\Downloads\Keystore-0.4.1-debug.apk`. SHA-256: `37F2B22D75BF29C2FFA5BE13DB06132F64BCA5C3BC04610C1D10D376D1DE7639`.
+- The Google Sites `/edit` preview still requires a signed-in Google browser and could not be inspected by the browser integration. Android screenshot capture after install remained on the lock screen, so a visual on-device check is still pending.
+- Remaining sign-in setup: verify the Android OAuth client in Google Cloud uses package `com.keystore.clipboard` and SHA-1 `29:FC:D6:02:DB:0E:B5:22:37:8F:E5:05:50:6F:88:05:8F:7B:84:E9`; then in Supabase Google provider list the Web client ID first and the Android client ID after it. Web and Android remain separate OAuth clients in the same Google project and resolve to the same Supabase account.
+
+## Progress — 2026-11-30 (Android sign-in diagnostics and sync controls)
+
+### Goal
+Fix the Android sign-in feedback, preserve local-only use, improve sync privacy controls, and keep the navigation accessible.
+
+### Implemented in source
+- Android sign-in failures now emit debug-build-only diagnostics with the exception category/message, while redacting email and bearer/JWT-shaped values. Account-picker cancellation is quiet. The app shows a short friendly error and no setup instructions or signing fingerprint.
+- Added an item-level “Keep on this device only” menu action. Room database version 6 adds `isLocalOnly` through migration 5→6; turning local-only on removes a previously synced cloud copy, and turning it off queues that clip for upload.
+- Added a “Pause sync” control; scheduled workers stop while paused. Existing local save/copy/editor behavior remains enabled.
+- Concurrent updates retain a conflict copy of the older local version before the newer cloud version wins.
+- Bottom navigation now displays icons only, keeps 58dp touch targets, and exposes tab names/selection to accessibility services.
+- Bumped Android source version to 0.4.2 (versionCode 24).
+
+### Account checks
+- The supplied Google JSON is an Android OAuth client in project `keystore-516011`; its client ID is `341678088676-hcs6dqnkemgtp9ub7lmo5df1etevgl3m.apps.googleusercontent.com`. It does not encode the Android package or SHA-1, so those must be verified in Google Cloud.
+- The app uses the separate Web client ID as Credential Manager's server client ID, as required by Supabase's Android guide. Supabase's public Auth settings endpoint confirms Google is enabled. The signed-in dashboard provider client-ID list could not be inspected from this environment.
+- No Android device was connected, so there is no live Logcat entry to report; the next failed attempt on the new build will write a safe diagnostic to Logcat (`KeystoreAuth`).
+
+### Verification and remaining work
+- Existing unit tests were requested and attempted with Gradle 8.11.1. Gradle exits before compilation with `java.io.IOException: Unable to establish loopback connection`; no test result is available.
+- The browser automation helper failed to start twice, so Google Cloud's package/SHA registration and Supabase's configured Google client-ID list are not verified here.
+- E2E encryption is not implemented. The current cloud schema stores plaintext content behind HTTPS/RLS/provider encryption at rest. Cross-device E2EE needs an account recovery key or user-provided passphrase shared between devices; silently deriving a key from an account ID would not protect the content. Current copy remains explicit that cloud data is not E2E encrypted.
+- The additional bundled font library and full glass treatment across all screens are not included in this incremental fix.
+- Android source was not built or installed because local Gradle cannot start and there is no connected device.
+
+### Follow-up — 2026-11-30 verification
+- Corrected the Credential Manager exception type based on AndroidX API and changed the suspend DAO call to compile correctly.
+- Remote GitHub Actions run `46430902538` passed `:app:testDebugUnitTest` and `:app:assembleDebug` from source commit `8319a54a29c86c26dbf39f836465cab4a367f453`.
+- Signed the resulting 0.4.2 APK with the existing debug keystore (SHA-1 `29:FC:D6:02:DB:0E:B5:22:37:8F:E5:05:8F:7B:84:E9`) and installed over 0.4.1 with `adb install -r`, preserving app data. Device package reports versionCode 24 / versionName 0.4.2. APK: `C:\Users\Samuel Williams\Downloads\Keystore-0.4.2-debug.apk`; SHA-256 `913DCF3C45EDBCBF3B48E58B9EBF4E8B83F3FCFFA5B7E38C1866E3997564CCE0`.
+- The specific Google 28444 cause still cannot be confirmed until a sign-in attempt is made on this build and the resulting `KeystoreAuth` diagnostic is read. Google Cloud Android package/SHA registration and the Supabase provider's client ID list remain dashboard checks.
+
+### Follow-up — Android Google sign-in client-ID fix (2026-11-30)
+- Compared the Android build's `GOOGLE_WEB_CLIENT_ID` with the Web OAuth client shown in Google Cloud and Supabase. The Android configuration and CI workflow each contained a malformed Web client ID; Google Cloud's Android client, package (`com.keystore.clipboard`), SHA-1 certificate, and Supabase provider client-ID list were already correct.
+- Corrected the ID in `local.properties` and the private build workflow, preserving Supabase's nonce validation. Bumped to version 0.4.3 / versionCode 25.
+- GitHub Actions run `46436189923` passed unit tests and APK assembly. Signed with the existing debug certificate (SHA-1 `29:FC:D6:02:DB:0E:B5:22:37:8F:7B:84:E9`) and installed with `adb install -r`; device now reports versionCode 25 / versionName 0.4.3. Existing app data was preserved. APK: `C:\Users\Samuel Williams\Downloads\Keystore-0.4.3-debug.apk`.
+- Remaining verification: the updated APK is installed and launched. A user must complete Google account selection on the phone to exercise the interactive Credential Manager flow; then the `KeystoreAuth` Logcat entry can confirm the result.
+- User confirmed on-device Google sign-in works in version 0.4.3 after selecting their account; the corrected Android Web client ID resolves the sign-in failure.
+
+## Follow-up plan — 2026-12-01
+
+### Phase 1 — baseline
+Plan: verify the Android, web, Supabase-client, and test stacks; record every baseline available before new edits. Risk: the USB device and a local Gradle wrapper are currently unavailable, so interactive device metrics cannot be honestly measured.
+Baseline: Android Kotlin/Jetpack Compose + Room + WorkManager, using a custom Supabase Auth/Data REST client; web is static HTML/CSS/JavaScript using `@supabase/supabase-js` and inline module code; 9 existing Kotlin unit-test files. The latest verified 0.4.3 APK is 30,251,596 bytes (28.85 MiB). GitHub Actions run `46436189923` passed unit tests and APK assembly before this follow-up. No phone is connected now; cold start, list frame drops, editor latency, keyboard appearance, and physical APK install checks are unavailable. The static web page has no bundled JS; it loads Supabase JS and Mammoth from esm.sh, so bundle size is not applicable. Lighthouse is not installed, so no baseline score is available.
+Plan: make follow-up edits in the named feature branch and split Android and web commits where their repositories differ. Risk: the shared E: workspace returns Windows CRC errors when creating nested directories, and the site repository cannot create the requested nested branch ref; changes will be staged in healthy C: checkouts and copied back where possible.
+
+### Phase 2 — Google sign-in (already completed)
+Status: done before this follow-up. Root cause was a malformed Web OAuth client ID in Android local/CI configuration; Google Cloud package/SHA and Supabase client registrations were correct. Android 0.4.3 uses the corrected ID and the user confirmed Google sign-in succeeds on device. Exact earlier error: `[28444] Developer console is not set up correctly.` The debug APK signer SHA-1 is `29:FC:D6:02:DB:0E:B5:22:37:8F:E5:05:8F:7B:84:E9`.
+## Progress — 2026-12-04 (navigation and web archive)
+
+### Goal
+Remove the floating dock’s square shadow and excessive bottom scroll space, and make the web archive easier to navigate with a visual language familiar from the Android app.
+
+### Implemented
+- Android dock outer elevation is now zero so its rounded surface does not cast a rectangular shadow. Home, Saved/Archive, Vault, and Settings scroll tails were reduced while retaining padding for the floating navigation.
+- The web archive now has distinct Home, Saved, Starred, Vault, Settings, Recently deleted, and document editor views. The bottom navigation uses a compact floating pill, and the editor has a back action. Search and favorite filtering remain attached to the current archive view. Vault locking returns to Home.
+- Web pages use white backgrounds, green accents, rounded panels, and mobile-style archive cards. The footer is hidden for signed-in views to avoid adding unnecessary scroll space.
+
+### Verification
+- Web module passes Node syntax checking and the page has unique element IDs.
+- Android beta APK built successfully with Gradle 8.13 as version 0.5.7 / versionCode 39 and installed over the connected tester build. Existing local app data was preserved.
+- The phone was locked during the last visual capture, so the latest dock appearance and scroll spacing still need an on-screen check after unlock. A headless browser screenshot did not produce an image, so the web layout has not had a visual rendering pass yet.
+
+### Remaining
+- Visually check the updated Android dock after unlocking the phone.
+- Visually review the web archive in a browser before treating its presentation as fully verified.
+
+## Follow-up — 2026-12-04 (web archive navigation)
+
+- Kept the web archive font menu aligned with Android’s full 12-family font library while adding distinct archive pages and mobile-like navigation.
+- The web archive preview was rendered at a narrow viewport; its signed-out state is readable and uses the Keystore brand colors and rounded card style.
+- Node syntax check passed for the inline web module. Authenticated page interactions still need account-based browser verification.
