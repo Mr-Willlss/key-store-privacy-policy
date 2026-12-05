@@ -389,3 +389,22 @@ Keep the custom keyboard clear of Android's keyboard-switch/dismiss controls, ma
 - The 0.6.4 beta remains the latest successful beta build and was installed previously over the tester app without clearing local data. No new install was run in this follow-up.
 - Still not verified end to end: delete propagation across two separate signed-in devices, live web menu action execution, larger tablet layout, and linguistic quality of autocorrection/prediction. Source package labels also depend on Android clipboard metadata supplied by the originating app.
 - AI remains a discussion-only decision. No model was added. The current offline dictionary and prediction path should be evaluated on-device first; discuss model support, download size, supported-device coverage, and privacy before selecting an AI approach.
+
+## Follow-up — 2026-12-05 web archive action failure
+
+### User report
+The hosted archive's three-dot action menu and other controls did not respond; user requested delete/action sync fixes and asked to begin adding an AI keyboard model.
+
+### Finding and fix
+- Root cause reproduced in the hosted archive: the module called `say(...)` during initial archive loading, but no `say` helper existed. The uncaught `ReferenceError` stopped module execution before event handlers were registered, leaving navigation, the menu, and other controls inert.
+- Added a small `say` helper that writes notices with `textContent`. This addresses the initialization failure without changing auth, data operations, or secrets.
+- The existing menu implements open/edit, copy, move-to-vault, and soft-delete actions. Soft delete updates Supabase fields (`is_deleted`, `deleted_at`, `updated_at`) and reloads entries. Web refresh checks currently run on focus/online/visibility and every 30 seconds; Android background sync is periodic (15 minutes) plus a one-shot job. This is eventual polling sync, not instant realtime sync. Cross-device delete propagation still needs a two-device check.
+
+### AI keyboard assessment
+- The current keyboard already has a local prediction/personalization path; it should remain the baseline and must not upload typed text.
+- No AI runtime or model was added in this fix. The proposed Android on-device Gemini Nano APIs depend on AICore availability and supported hardware, and proofreading is not an inline next-word keyboard model. Runtime feature detection and a supported-device fallback are required before enabling this safely. See `docs/AI_KEYBOARD_PLAN.md` for the implementation gate and privacy requirements.
+
+### Verification status
+- Web JavaScript syntax and `git diff --check` are checked before publish.
+- Live hosted navigation and action-menu interactions are checked after publish.
+- No destructive user data action is used for verification.
