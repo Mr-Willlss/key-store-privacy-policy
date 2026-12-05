@@ -408,3 +408,8 @@ The hosted archive's three-dot action menu and other controls did not respond; u
 - Web JavaScript syntax and `git diff --check` are checked before publish.
 - Live hosted navigation and action-menu interactions are checked after publish.
 - No destructive user data action is used for verification.
+
+### Live hosted verification — 2026-12-05
+- Published as commit `96cd404` to `main` and verified from the hosted archive after a cache-busting reload.
+- Confirmed sign-in session remained active, Saved navigation selects the Saved page, four clip menus are available, the three-dot menu opens with Open/Copy/Move to Vault/Move to trash, Open enters the editor, and Back returns to the saved list.
+- Did not execute Move to trash against the user's saved content. The action's soft-delete implementation remains recoverable and its cross-device update is eventual via the documented polling schedule; a second signed-in device was not available for propagation testing.
