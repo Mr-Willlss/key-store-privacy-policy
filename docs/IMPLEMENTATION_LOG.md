@@ -328,3 +328,55 @@ Use the Keystore app logo on the web home card, prevent per-clip overflow menus 
 - Still to verify: signed-in click-through for open/copy/trash/Vault; menu visual positioning at the last row; live deployment refresh.
 - Broader requests still open: keyboard tuning and safe area spacing; Android source-aware multi-select/merge; improve source categorization/icons across platforms; Vault credential change UI; Play Store signed release.
 
+
+## Progress — 2026-12-05
+### Done
+- Raised keyboard bottom-row clearance from 16–18dp to 30dp above the system navigation inset to reduce the cramped bottom edge.
+- Built beta APK successfully and saved it to Downloads as Keystore-keyboard-spacing-beta.apk for manual installation.
+- Hardened web three-dot menu click target handling and previously published Move to Vault; menu Vault action encrypts with the existing PBKDF2/AES-GCM format after validating the verifier.
+### Not done / next steps
+- On-device keyboard comfort and autocorrect accuracy still require user typing feedback. Do not add an AI model; user explicitly deferred AI.
+- Implement Android source-aware multi-select and merge, add source app branding in Android and web data, add Vault PIN/password change controls, and test the web menu in a signed-in session.
+- Add app icons/favicon to both privacy site and archive if the root site's asset references are identified.
+- Prepare Play Store release only after obtaining/confirming the upload signing key and Play Console application details; beta APK is not a Play upload bundle.
+
+
+## Android follow-up — 2026-12-05
+- Done: archive cards now show a human-readable source label from the captured source package (WhatsApp, Facebook, Instagram, Web, Messages, or app name). The Vault's Protect-a-saved-clip list now includes ordinary saved clips, not only clips detected as sensitive, so users can add non-sensitive text to Vault after unlock.
+- Done: beta build 0.6.0 / versionCode 42 completed and was copied to Downloads as Keystore-0.6.0-source-label-beta.apk.
+- Not done: app-specific logo image assets, multi-select/merge for same-source clips, direct row-menu Move to Vault, Vault credential-change settings, web-site favicon/logo update, and live browser interaction verification. Clipboard Android only exposes source app package when source apps populate clip metadata; package labeling cannot infer every app's origin.
+- Keyboard bottom clearance remains at 30dp as previously changed; this build includes that existing adjustment.
+
+### Connected-device check — 0.6.2
+- Found the phone had previously been on `0.3.8-tester` (versionCode 20), which explains why its screen did not match the newer work. Installed build `0.6.2-tester` (versionCode 44) from `C:\Users\Samuel Williams\Downloads\Keystore-0.6.2-keyboard-resize.apk`.
+- Live ADB screenshot confirms the app now opens the liquid-glass Keystore home with the current logo, search pill, clip list panel, privacy card, and centered three-action floating dock. No separate legacy XML layout is present under `app/src/main/res`; the main activity is Compose.
+- Opened the search field and used the Keystore keyboard. The complete number row, alphabet rows, punctuation, space, and action keys were visible above the system gesture area. The bottom navigation dock hides while the keyboard is open, so it does not overlap the keyboard. Typing `teh` produced suggestions including `the`; this was a visual smoke check, not a full autocorrect quality assessment.
+- Removed the unreachable legacy key-layout implementation earlier; `layoutKeys()` now routes to `layoutModernKeys()` only. `MainActivity` uses `adjustResize` and each floating dock is suppressed while the IME is visible.
+- Still open: same-source multi-select/merge on Android, source-app icon rendering (Android API source metadata is not guaranteed by every source app), and remaining menu/Vault actions listed above. These were not represented as complete by this device check.
+
+
+## Follow-up — 2026-12-05 keyboard clearance, source metadata, and web actions
+
+### Goal
+Keep the custom keyboard clear of Android's keyboard-switch/dismiss controls, make the archive source-aware on web, keep deletes synchronized, and repair the web clip action popup.
+
+### Done
+- Changed the keyboard's default height to be based on the installed device's screen height and captured that value once so it remains available in the preference getter. Existing user-selected height settings remain respected.
+- Increased bottom-row clearance from 68dp to 88dp above Android's navigation controls.
+- Added the idempotent migration `supabase/migrations/202612050001_source_app.sql` and applied it in the Keystore Cloud Supabase project. The SQL editor returned “Success. No rows returned.”
+- Moved the shared web clip menu to `document.body` when opening it. The menu can now use viewport coordinates outside the blurred archive card and won't be clipped by a glass/backdrop-filter ancestor.
+- Reviewed cross-device deletion flow: web “Move to trash” updates `is_deleted` and `updated_at`; Android imports newer cloud rows, including that flag, and hides them from Saved. Android hard-delete tombstones delete the matching cloud row. These paths are present; end-to-end deletion between two signed-in devices still needs a live network test.
+- Built beta `0.6.4` / versionCode 46 and installed it over `com.keystore.clipboard.tester` without clearing local app data. ADB reports `0.6.4-tester`, versionCode 46. The phone is on the home screen with the custom keyboard displayed; all keys are visible and the bottom row is lifted above the system keyboard controls.
+
+### Verification
+- Gradle `:app:assembleBeta` succeeded. The first attempt exposed an invalid captured-context reference in the copied responsive-height code and Kotlin cache entries from the E: checkout; both were corrected by capturing the default height once and using a fresh, non-incremental C: build cache.
+- Inline web module passed `node --check` after the menu adjustment.
+- Installed APK: `C:\Users\Samuel Williams\Downloads\Keystore-0.6.4-beta.apk`.
+
+### Still open
+- Publish the web popup adjustment and verify its visible position and actions in the authenticated hosted archive.
+- Test web trash -> Android and Android delete -> web on a second online signed-in device; current code implements the data paths, but this has not been exercised end to end here.
+- Detecting source remains limited to package metadata supplied by the Android source app. Some apps omit it; those clips stay “Unknown source” and cannot be merged as same-source clips.
+- Large-screen/tablet layout needs a second-device visual check. Responsive defaults use screen metrics and key rows are width-based, but only the connected phone was available for visual verification.
+- No AI model was added. Before implementation, compare (1) on-device Gemini Nano/AICore on supported devices only, which limits availability and may require model readiness/download, and (2) the current offline dictionary/personalization route, which works broadly but has weaker context prediction. A cloud model would send typing context off device. Get the user's preference before adding an AI model.
+- A Google Play upload build is not part of this beta APK; a signed Play AAB needs the release signing credentials and Play Console setup.
