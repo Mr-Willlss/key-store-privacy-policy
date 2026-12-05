@@ -321,3 +321,10 @@ Use the Keystore app logo on the web home card, prevent per-clip overflow menus 
 - Added Move to Vault. The browser validates the existing Vault passphrase verifier, encrypts the payload with the app's PBKDF2/AES-GCM v1 format, inserts an encrypted Vault record, then soft-deletes the source. If source removal fails, it reports that the original remains.
 - Existing alignment, line spacing, and export disclosures remain in place.
 - JavaScript syntax check and git diff whitespace check passed. Full signed-in click-through remains to be confirmed.
+
+### Follow-up — 2026-12-05 web overflow menu
+- Done: menu handler now guards non-element click targets, and menu stacking uses fixed viewport positioning outside the clipped list. Added a Move to Vault action that validates the existing passphrase verifier and encrypts with the compatible PBKDF2/AES-GCM format before soft-deleting the source.
+- Checked: inline module passes Node syntax checking; git diff --check passes.
+- Still to verify: signed-in click-through for open/copy/trash/Vault; menu visual positioning at the last row; live deployment refresh.
+- Broader requests still open: keyboard tuning and safe area spacing; Android source-aware multi-select/merge; improve source categorization/icons across platforms; Vault credential change UI; Play Store signed release.
+
