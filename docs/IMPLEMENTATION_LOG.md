@@ -545,3 +545,8 @@ The hosted archive's three-dot action menu and other controls did not respond; u
 - APK saved to `C:\Users\Samuel Williams\Downloads\Keystore-0.6.8-sync-dictionary-fix.apk`, package `com.keystore.clipboard.tester`, version `0.6.8-tester`, code 50. APK signature verification using v2 and v3 passed. It was not installed.
 - ADB reported no attached device, so a live copy-to-web sync and in-keyboard suggestion test could not be run here. The new Settings sync status will show whether the next installed build uploads successfully or reports a connection/sign-in/settings failure.
 - Changed Android source and build version were copied to `E:\Backup\important\documents\keystore-Backup-main`.
+
+## 2026-12-07 — Faster web archive refresh
+
+- Reduced the signed-in web archive's background Supabase refresh interval from 10 seconds to 5 seconds so phone updates appear sooner. Existing visibility, online, and change-detection checks remain in place.
+- Verification: JavaScript syntax check, whitespace check, and hosted page check after publishing.
