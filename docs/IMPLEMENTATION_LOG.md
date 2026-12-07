@@ -485,3 +485,16 @@ The hosted archive's three-dot action menu and other controls did not respond; u
 - Retried `assembleBeta` with Gradle 8.11.1 on the installed JDK 17, including a direct `cmd.exe` launch, IPv4 preference, matching Gradle JVM arguments, and temporarily removing the project JVM-args setting (restored immediately after each run).
 - Each attempt still stopped before project configuration with `java.io.IOException: Unable to establish loopback connection`. No APK artifact exists. No install was attempted.
 - The workspace's existing APK output folder contains no new APK. A new artifact still needs a Windows Java/Gradle environment where Gradle can bind its local loopback socket.
+
+## Follow-up — 2026-12-07 beta APK completed
+
+### Build fix
+- Reproduced the startup failure with a minimal Java `Pipe.open()` check: Java 17's AF_UNIX socket failed under the desktop runner because its default temp directory is redirected. Setting `-Djdk.net.unixdomain.tmpdir=C:\\Windows\\Temp` made the same probe pass.
+- The original SDK's `platforms/android-36/source.properties` reports `AndroidVersion.ApiLevel=36.1`, which Android lint failed to parse. Left `E:\\ksdk` untouched and made a separate build SDK at `C:\\t\\keystore-sdk`, using the valid API 36 metadata from `android-36-2` at the standard `platforms/android-36` path. Gradle installed the needed Build-Tools 35 and Platform-Tools into this separate copy.
+
+### Result
+- `assembleBeta`: **BUILD SUCCESSFUL**, including `lintVitalAnalyzeBeta` and `lintVitalBeta`.
+- Tester APK: `C:\\Users\\Samuel Williams\\Downloads\\Keystore-0.6.5-tester-latest.apk` (21,970,374 bytes).
+- APK package `com.keystore.clipboard.tester`, version name `0.6.5-tester`, version code 47. It is signed and `apksigner verify` passed with APK Signature Scheme v2 and v3.
+- APK signer SHA-1: `88:9B:22:2F:A9:91:38:C2:EF:A2:A3:2C:1B:CE:87:54:D7:C7:02:F6`. The tester package is distinct from the Play package. If Google Sign-In rejects this tester APK, its Android OAuth client must allow package `com.keystore.clipboard.tester` with this signing SHA-1 (keep the existing Web client ID unchanged).
+- APK is saved for manual installation. It was not installed on the phone.
