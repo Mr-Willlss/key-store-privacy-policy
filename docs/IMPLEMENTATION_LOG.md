@@ -498,3 +498,30 @@ The hosted archive's three-dot action menu and other controls did not respond; u
 - APK package `com.keystore.clipboard.tester`, version name `0.6.5-tester`, version code 47. It is signed and `apksigner verify` passed with APK Signature Scheme v2 and v3.
 - APK signer SHA-1: `88:9B:22:2F:A9:91:38:C2:EF:A2:A3:2C:1B:CE:87:54:D7:C7:02:F6`. The tester package is distinct from the Play package. If Google Sign-In rejects this tester APK, its Android OAuth client must allow package `com.keystore.clipboard.tester` with this signing SHA-1 (keep the existing Web client ID unchanged).
 - APK is saved for manual installation. It was not installed on the phone.
+
+## Follow-up — 2026-12-07 sync consistency and stale clipboard
+
+### Findings
+- Android foreground refresh and WorkManager could call the same `CloudSyncService` concurrently. The sync operation had no serialization, so concurrent reads and writes could apply stale snapshots in an unexpected order.
+- When a locally pending row was older than its cloud row, the conflict branch inserted a new `(conflict copy)` but left the original pending. Every retry could create another copy; metadata-only cloud changes such as a copy count could trigger this path too.
+- The pull path skipped a cloud row whenever its timestamp was less than or equal to the local timestamp. That left cloud updates, including Recently Deleted state and copy metadata, unapplied when device clocks differed or timestamps tied.
+- The keyboard service, background capture service, and foreground clipboard monitor reread the current Android clipboard when they started/resumed. A stale OS clipboard item could therefore be processed as a new copy and revive a locally deleted clip.
+- The web poller stopped checking for changes whenever the user had a search term, and its 30-second interval made delete and restore updates feel delayed.
+
+### Changes
+- Serialized Android sync with a coroutine mutex shared by all callers of the app's singleton sync service.
+- Fetch pending rows' cloud state before upload. Preserve one local conflict copy only when the actual document content/title/format changed; settle the original row before pulling the newer cloud version. Metadata-only updates no longer create conflict copies.
+- Compare pulled rows by their meaningful stored fields rather than timestamps alone, so cloud edits, copy activity, favorites, trash, and restore state can refresh even with clock skew or equal timestamps.
+- Removed startup/resume rereads of the current clipboard from the keyboard, background capture service, and app foreground monitor. New clipboard-change events still capture normally.
+- Kept Android foreground refresh active at 15 seconds; reduced the web polling interval to 10 seconds and allow the remote-change probe to use the active search filter.
+- Bumped the tester build to 0.6.6 (version code 48).
+
+### Verification
+- Final source checks and the tester build are recorded below.
+- No live two-device sync run was performed in this edit; the fix needs install on the user's Android device and the signed-in web archive to confirm account-specific cloud behavior.
+- No APK install was attempted.
+- Final verification: extracted all inline JavaScript from `web/index.html` and ran `node --check`; passed. `git diff --check` passed (only Windows line-ending notices for the user's separate privacy-page edit).
+- Android `assembleBeta`: **BUILD SUCCESSFUL** in 5m 57s. Kotlin compilation and beta lint completed; only the existing Room schema export and deprecated system-bar color warnings were emitted.
+- Saved APK: `C:\Users\Samuel Williams\Downloads\Keystore-0.6.6-tester-sync-fix.apk` (21,970,394 bytes), package `com.keystore.clipboard.tester`, version `0.6.6-tester`, code 48. APK Signature Scheme v2 and v3 verification passed. Not installed.
+- Copied the changed Android sources, web archive, Gradle version file, and implementation log to the user's E: project folder.
+- Live cross-device propagation still needs confirmation using the user's signed-in phone and hosted site. Expected polling while online: up to about 15 seconds on an open Android app and about 10 seconds on the web page. Background Android updates remain subject to Android WorkManager scheduling and network constraints.
