@@ -413,3 +413,36 @@ The hosted archive's three-dot action menu and other controls did not respond; u
 - Published as commit `96cd404` to `main` and verified from the hosted archive after a cache-busting reload.
 - Confirmed sign-in session remained active, Saved navigation selects the Saved page, four clip menus are available, the three-dot menu opens with Open/Copy/Move to Vault/Move to trash, Open enters the editor, and Back returns to the saved list.
 - Did not execute Move to trash against the user's saved content. The action's soft-delete implementation remains recoverable and its cross-device update is eventual via the documented polling schedule; a second signed-in device was not available for propagation testing.
+
+## Follow-up — 2026-12-07 Vault setup, cross-device refresh, and keyboard spacing
+
+### Requested work
+- Make the web Vault offer a real first-time PIN/password setup and unlock flow compatible with Android encrypted Vault records.
+- Refresh signed-in cloud changes while the app is open so deletes and other actions appear across devices sooner.
+- Reduce the keyboard's lower blank gap above Android navigation controls.
+- Build a new APK and save it without installing it.
+
+### Changes made
+- Fixed the web Vault setup form so PIN/password selection works for both first setup and unlock. New web Vault configuration uses the same `vault-config-<user id>` ID and PBKDF2/AES-GCM `v1` verifier/payload format as Android. PIN creation checks for at least six digits; password creation requires at least eight characters. The user sets their own credential; it is never sent as clear text. Browser biometric unlock is not configured and remains clearly described as PIN/password access.
+- Corrected URL-safe Base64 encoding in the web Vault crypto helper so verifier and encrypted record payloads are compatible with Android's URL-safe Base64 decoder.
+- Added an Android foreground refresh loop that checks for cloud updates every 60 seconds while the signed-in app is active, and stops when the activity pauses. It respects the existing sync-enabled and pause-sync settings. Existing WorkManager synchronization remains responsible for background sync.
+- Reduced the keyboard's bottom padding allowance from 88dp to 32dp above the system navigation inset.
+- Bumped tester build version to 0.6.5 (version code 47) for an identifiable new APK.
+
+### Verification and artifact
+- Web inline JavaScript syntax check: pending final confirmation below.
+- Android `assembleBeta` build: pending.
+- ADB device list currently reports no connected device, despite the phone being connected on the user's side. No installation will be attempted.
+- APK copy to Downloads and signature verification: pending.
+
+### Limits
+- Cross-device sync is polling-based, not instant realtime; active foreground refresh is up to about 60 seconds, while background timing follows WorkManager constraints.
+- The keyboard spacing change is based on the previously captured device screenshot; ADB did not provide a new screenshot in this run.
+### Final build attempt — 2026-12-07
+- Extracted the inline web scripts and ran `node --check`: passed.
+- Ran `git diff --check`: passed (only line-ending conversion warnings were reported).
+- Downloaded the project-pinned Gradle 8.11.1 distribution and launched `assembleBeta`. Gradle failed before project configuration/compilation with `java.io.IOException: Unable to establish loopback connection`, caused by `java.net.SocketException: Invalid argument` in the JDK 17 WEPoll selector initialization. Retried with no-daemon and selector-provider JVM flags; the same host-level error occurred.
+- No fresh APK was produced, so there is no new APK to save or offer for installation. No installation was attempted.
+- Tried ADB again; `devices -l` still returned an empty device list. This did not affect the no-install decision.
+- Files changed in the working project: `web/index.html`, `app/src/main/java/com/keystore/clipboard/MainActivity.kt`, `app/src/main/java/com/keystore/clipboard/keyboard/ModernKeystoreKeyboardView.kt`, `app/build.gradle.kts`, and this log. The tester build is version 0.6.5/code 47 when Gradle is able to build it.
+- The requested downloadable APK remains not done. To finish it, rerun `gradlew.bat assembleBeta` (or Gradle 8.11.1 `assembleBeta`) in a normal Windows session where Java can create loopback IPC; then copy `app/build/outputs/apk/beta/app-beta.apk` to Downloads. Do not install until the user asks.
