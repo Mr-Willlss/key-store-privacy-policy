@@ -525,3 +525,4 @@ The hosted archive's three-dot action menu and other controls did not respond; u
 - Saved APK: `C:\Users\Samuel Williams\Downloads\Keystore-0.6.6-tester-sync-fix.apk` (21,970,394 bytes), package `com.keystore.clipboard.tester`, version `0.6.6-tester`, code 48. APK Signature Scheme v2 and v3 verification passed. Not installed.
 - Copied the changed Android sources, web archive, Gradle version file, and implementation log to the user's E: project folder.
 - Live cross-device propagation still needs confirmation using the user's signed-in phone and hosted site. Expected polling while online: up to about 15 seconds on an open Android app and about 10 seconds on the web page. Background Android updates remain subject to Android WorkManager scheduling and network constraints.
+- Published web poller fix: commit `d51141d` was pushed to `main`; GitHub Pages returned HTTP 200 and the live `/web/` page now contains the 10-second poll with search-aware change checks.
