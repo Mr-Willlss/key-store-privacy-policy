@@ -470,3 +470,5 @@ The hosted archive's three-dot action menu and other controls did not respond; u
 ### Remaining
 - Fresh APK artifact: not done because the Gradle runtime cannot open its required loopback connection in this session. Run `gradle.bat --no-daemon assembleBeta` in a normal Windows terminal where Java loopback sockets work, then copy `app/build/outputs/apk/beta/app-beta.apk` to Downloads. Install only when requested.
 - Once installed, verify copy from Android appears on web, web copy activity appears on Android, edit/favorite/trash/restore changes travel both ways, and permanent delete removes the clip from both sides. Permanent-delete propagation requires this newer Android build.
+- Published the web archive and log in commit `ece1587` (`Sync web archive actions across devices`). Hosted page returned HTTP 200 and was confirmed to contain `sync_tombstone`, `recordWebCopy`, and the permanent-delete action.
+- Copied the web page, sync service, scheduler, database DAO, repository, and implementation log into the user workspace at `E:\Backup\important\documents\keystore-Backup-main`; the key Android sync source hash matches between checkouts.
