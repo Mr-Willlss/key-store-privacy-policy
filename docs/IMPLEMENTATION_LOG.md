@@ -526,3 +526,22 @@ The hosted archive's three-dot action menu and other controls did not respond; u
 - Copied the changed Android sources, web archive, Gradle version file, and implementation log to the user's E: project folder.
 - Live cross-device propagation still needs confirmation using the user's signed-in phone and hosted site. Expected polling while online: up to about 15 seconds on an open Android app and about 10 seconds on the web page. Background Android updates remain subject to Android WorkManager scheduling and network constraints.
 - Published web poller fix: commit `d51141d` was pushed to `main`; GitHub Pages returned HTTP 200 and the live `/web/` page now contains the 10-second poll with search-aware change checks.
+
+## Follow-up — 2026-12-07 missing Android uploads and dictionary downloads
+
+### Findings
+- Android clipboard edits were only enqueued through WorkManager after a copy. The foreground refresh ran every 15 seconds, but the worker can still be delayed by Android scheduling/network conditions. Errors from the foreground call were ignored and the sync worker did not show a result in Settings, making a failed upload look like success.
+- The English downloader expected a ZIP response from SourceForge. The tested `downloads.sourceforge.net` URL responded with an HTML page here, so the ZIP parser could not find a wordlist. The UI also offered no other language packs, and the word filter rejected non-ASCII letters.
+
+### Changes
+- New eligible copy changes now request one immediate, coalesced cloud sync from the application scope and still enqueue WorkManager as the offline/retry path. Multiple rapid copy events share the active request; writes made during the sync are checked again after it completes.
+- The Cloud sync settings card now shows the last sync result. Debug builds log only upload/update/delete counts or the exception class, never clip content, credentials, or server response bodies.
+- Replaced the broken ZIP source with direct Hunspell `.dic` wordlist downloads from `wooorm/dictionaries`. Added a language picker for English, Spanish, French, German, Portuguese, Italian, and Dutch. The downloader strips Hunspell affix flags, validates the response, limits downloads to 12 MB, and saves the normalized UTF-8 wordlist for offline use. Word filtering now supports Unicode letters, and the keyboard loads up to 8,000 entries per installed pack for suggestions. Source: https://github.com/wooorm/dictionaries (individual dictionaries retain their source licenses).
+- Tester version is 0.6.8 (version code 50).
+
+### Verification and limits
+- Android `assembleBeta`: **BUILD SUCCESSFUL**; beta lint and packaging completed. Only the existing deprecated system-bar API warnings and Room schema export warning were reported.
+- The direct English and six additional raw dictionary endpoints returned HTTP 200; the English and Spanish `.dic` files were confirmed as UTF-8 wordlists with a numeric count header and Hunspell entries.
+- APK saved to `C:\Users\Samuel Williams\Downloads\Keystore-0.6.8-sync-dictionary-fix.apk`, package `com.keystore.clipboard.tester`, version `0.6.8-tester`, code 50. APK signature verification using v2 and v3 passed. It was not installed.
+- ADB reported no attached device, so a live copy-to-web sync and in-keyboard suggestion test could not be run here. The new Settings sync status will show whether the next installed build uploads successfully or reports a connection/sign-in/settings failure.
+- Changed Android source and build version were copied to `E:\Backup\important\documents\keystore-Backup-main`.
