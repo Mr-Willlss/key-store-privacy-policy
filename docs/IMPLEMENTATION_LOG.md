@@ -446,3 +446,27 @@ The hosted archive's three-dot action menu and other controls did not respond; u
 - Tried ADB again; `devices -l` still returned an empty device list. This did not affect the no-install decision.
 - Files changed in the working project: `web/index.html`, `app/src/main/java/com/keystore/clipboard/MainActivity.kt`, `app/src/main/java/com/keystore/clipboard/keyboard/ModernKeystoreKeyboardView.kt`, `app/build.gradle.kts`, and this log. The tester build is version 0.6.5/code 47 when Gradle is able to build it.
 - The requested downloadable APK remains not done. To finish it, rerun `gradlew.bat assembleBeta` (or Gradle 8.11.1 `assembleBeta`) in a normal Windows session where Java can create loopback IPC; then copy `app/build/outputs/apk/beta/app-beta.apk` to Downloads. Do not install until the user asks.- Published the web archive changes to GitHub Pages in commit `9a58f2c` (`Add web vault setup and foreground sync fixes`). A cache-busted request to the hosted `/web/` page returned HTTP 200 and contained the new Vault setup form, credential selector logic, and six-digit PIN validation.
+## Follow-up — 2026-12-07 bidirectional archive updates
+
+### User goal
+- Keep the Android archive stored locally and synchronize eligible changes to the signed-in account so the web archive and other signed-in Keystore devices reflect copies, edits, and deletes automatically.
+- Produce a new APK for manual testing. Do not install it.
+
+### Work completed
+- Android clip copy actions now update the local copy count and last-copied time, mark the row pending, and enqueue cloud sync. Captured clipboard changes continue to be stored locally first and enqueue sync when cloud sync is enabled.
+- The web Copy text action now updates the same cloud row's copy count, last-copied time, and update time. Android's automatic refresh then receives that change.
+- Existing edits, favorites, moves to trash, restores, and Vault moves update Supabase timestamps; Android pulls these changes, and Android changes upload from its local database.
+- Permanent deletion now uses a content-free `sync_tombstone` row rather than removing the cloud row immediately. Android uploads its local deletion marker and consumes cloud markers. Stale pending Android edits are discarded when a cloud deletion marker exists, so they cannot restore a deleted row.
+- One-time sync work uses `APPEND_OR_REPLACE`, preventing a change made while a sync worker is running from being silently dropped.
+- Sync is automatic but polling-based: web checks about every 30 seconds, Android while open about every 60 seconds, and Android background work follows WorkManager's network-constrained 15-minute schedule. A paused sync setting still pauses cloud updates. Data remains in the local Android database.
+
+### Verification
+- Web inline JavaScript module syntax check: passed.
+- `git diff --check` for the web archive: passed.
+- Android `assembleBeta`: not completed. Gradle 8.11.1 still fails before configuration with `java.io.IOException: Unable to establish loopback connection` under the installed Windows JDK 17, including with IPv4 preference. No APK was produced.
+- No ADB install was attempted.
+- Cross-account/two-device data propagation was not exercised against live user data; it needs a second signed-in device for end-to-end confirmation.
+
+### Remaining
+- Fresh APK artifact: not done because the Gradle runtime cannot open its required loopback connection in this session. Run `gradle.bat --no-daemon assembleBeta` in a normal Windows terminal where Java loopback sockets work, then copy `app/build/outputs/apk/beta/app-beta.apk` to Downloads. Install only when requested.
+- Once installed, verify copy from Android appears on web, web copy activity appears on Android, edit/favorite/trash/restore changes travel both ways, and permanent delete removes the clip from both sides. Permanent-delete propagation requires this newer Android build.
