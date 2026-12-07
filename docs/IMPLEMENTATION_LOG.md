@@ -472,3 +472,16 @@ The hosted archive's three-dot action menu and other controls did not respond; u
 - Once installed, verify copy from Android appears on web, web copy activity appears on Android, edit/favorite/trash/restore changes travel both ways, and permanent delete removes the clip from both sides. Permanent-delete propagation requires this newer Android build.
 - Published the web archive and log in commit `ece1587` (`Sync web archive actions across devices`). Hosted page returned HTTP 200 and was confirmed to contain `sync_tombstone`, `recordWebCopy`, and the permanent-delete action.
 - Copied the web page, sync service, scheduler, database DAO, repository, and implementation log into the user workspace at `E:\Backup\important\documents\keystore-Backup-main`; the key Android sync source hash matches between checkouts.
+
+## Follow-up — 2026-12-07 alphabet key size and APK retry
+
+### User request
+- Increase alphabet key size to match the numeric keypad and build a fresh installable APK containing the cross-device changes.
+
+### Change
+- Changed the default for the optional number row to off. The alphabet layout then uses four rows, matching the numeric keypad's row count and giving letter keys the same calculated height. Users can still turn the number row on in keyboard settings.
+
+### Build result
+- Retried `assembleBeta` with Gradle 8.11.1 on the installed JDK 17, including a direct `cmd.exe` launch, IPv4 preference, matching Gradle JVM arguments, and temporarily removing the project JVM-args setting (restored immediately after each run).
+- Each attempt still stopped before project configuration with `java.io.IOException: Unable to establish loopback connection`. No APK artifact exists. No install was attempted.
+- The workspace's existing APK output folder contains no new APK. A new artifact still needs a Windows Java/Gradle environment where Gradle can bind its local loopback socket.
